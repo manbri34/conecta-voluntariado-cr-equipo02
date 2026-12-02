@@ -7,7 +7,7 @@ const Actividad = require("../models/actividadModel");
 
 router.get("/actividades", async (req, res) => {
     try {
-        const actividades = await Actividad.find();
+        const actividades = await Actividad.find().sort({ fecha: 1 });
         res.json(actividades);
     } catch (error) {
         res.status(500).json({
@@ -39,13 +39,44 @@ router.get("/actividades/:id", async (req, res) => {
 
 });
 
-router.post('/actividad', async (req, res) => {
+router.post('/actividades', async (req, res) => {
     try {
 
+        let datos = req.body || {};
+
+        let nombre = datos.nombre;
+        let categoria = datos.categoria;
+        let ubicacion = datos.ubicacion;
+        let fecha = datos.fecha;
+        let cupos = Number(datos.cupos);
+
+        if (typeof nombre !== "string" || nombre.trim() === "" ||
+            typeof categoria !== "string" || categoria.trim() === "" ||
+            typeof ubicacion !== "string" || ubicacion.trim() === "") {
+
+            return res.status(400).json({
+                mensaje: "Nombre, categoría y ubicación son obligatorios"
+            });
+        }
+
+        if (!fecha || isNaN(new Date(fecha))) {
+            return res.status(400).json({
+                mensaje: "La fecha no es válida"
+            });
+        }
+
+        if (!Number.isInteger(cupos) || cupos <= 0) {
+            return res.status(400).json({
+                mensaje: "Los cupos deben ser un número entero mayor que cero"
+            });
+        }
+
         let actividad = new Actividad({
-            nombre: req.body.nombre,
-            ubicacion: req.body.ubicacion,
-            cupos: req.body.cupos
+            nombre: nombre,
+            categoria: categoria,
+            ubicacion: ubicacion,
+            fecha: fecha,
+            cupos: cupos
         });
 
         await actividad.save();
@@ -55,51 +86,11 @@ router.post('/actividad', async (req, res) => {
             actividad
         });
     } catch (error) {
-        res.status(error.name === "validationError" ? 400 : 500)
+        res.status(error.name === "ValidationError" ? 400 : 500)
             .json({
                 mensaje: error.message
             });
     }
-
-});
-
-router.put("/actividades/:id", (req, res) => {
-
-    let id = Number(req.params.id);
-
-    let actividad = actividades.find(actividad => actividad.id === id);
-
-    if (actividad) {
-
-        actividad.nombre = req.body.nombre;
-        actividad.ubicacion = req.body.ubicacion;
-        actividad.cupos = req.body.cupos;
-
-        res.json(actividad);
-
-    } else {
-        res.status(404).json({ mensaje: "Actividad no encontrada" });
-    }
-
-});
-
-router.delete("/actividades", (req, res) => {
-
-    let id = Number(req.body.id);
-
-    let actividad = actividades.find(actividad => actividad.id === id);
-
-    if (!actividad) {
-        return res.status(404).json({
-            mensaje: "Actividad no encontrada"
-        });
-    }
-
-    actividades = actividades.filter(actividad => actividad.id !== id);
-
-    res.json({
-        mensaje: "Actividad eliminada correctamente"
-    });
 
 });
 

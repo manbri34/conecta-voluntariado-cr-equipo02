@@ -7,13 +7,34 @@ const actividadSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    categoria: {
+        type: String,
+        required: true
+    },
     ubicacion: {
         type: String,
         required: true
     },
+    fecha: {
+        type: Date,
+        required: true
+    },
     cupos: {
         type: Number,
-        required: true
+        required: true,
+        min: 1
+    },
+    activa: {
+        type: Boolean,
+        default: true
+    },
+    organizacion: {
+        type: String,
+        default: ""
+    },
+    imagen: {
+        type: String,
+        default: ""
     }
 });
 

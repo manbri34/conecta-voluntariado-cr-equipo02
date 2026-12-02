@@ -8,6 +8,7 @@
     <title>ConectaCR - Oportunidades</title>
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/actividades.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
 </head>
 
 <body>
@@ -32,7 +33,6 @@
                     <p class="rol">Voluntaria</p>
                 </div>
             </div>
-            <a href="login.html" class="logout">Cerrar sesión</a>
         </div>
 
     </header>
@@ -44,6 +44,51 @@
             <h1>Encuentra tu próxima causa</h1>
             <p>Actividades publicadas por organizaciones verificadas de Costa Rica.</p>
         </header>
+
+        <section class="seccion-registro" aria-labelledby="titulo-registro">
+            <h2 id="titulo-registro">Registrar una actividad</h2>
+
+            <form id="form-actividad" novalidate>
+                <div class="campos-registro">
+
+                    <div class="campo-formulario">
+                        <label for="nombre">Nombre</label>
+                        <input type="text" id="nombre" name="nombre" autocomplete="off">
+                    </div>
+
+                    <div class="campo-formulario">
+                        <label for="categoria">Categoría</label>
+                        <input type="text" id="categoria" name="categoria" list="lista-categorias" autocomplete="off">
+                        <datalist id="lista-categorias">
+                            <option value="Educación">
+                            <option value="Ambiente">
+                            <option value="Animal">
+                            <option value="Apoyo comunitario">
+                        </datalist>
+                    </div>
+
+                    <div class="campo-formulario">
+                        <label for="ubicacion">Ubicación</label>
+                        <input type="text" id="ubicacion" name="ubicacion" autocomplete="off">
+                    </div>
+
+                    <div class="campo-formulario">
+                        <label for="fecha">Fecha</label>
+                        <input type="date" id="fecha" name="fecha">
+                    </div>
+
+                    <div class="campo-formulario">
+                        <label for="cupos">Cupos</label>
+                        <input type="number" id="cupos" name="cupos" min="1" step="1" inputmode="numeric">
+                    </div>
+
+                </div>
+
+                <div class="formulario-acciones">
+                    <button type="submit" id="btnRegistrar">Registrar actividad</button>
+                </div>
+            </form>
+        </section>
 
         <div id="barra-filtros" class="barra-filtros" role="group" aria-label="Filtrar por categoría">
             <!-- Los botones se generan desde actividades.js -->
@@ -64,7 +109,7 @@
         <p class="footer-descripcion">Diseñado para conectar personas con causas que transforman Costa Rica.</p>
     </footer>
 
-    <script src="js/actividades.js"></script>
+    <script src="js/actividades.js" defer></script>
 
 </body>
 

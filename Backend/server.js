@@ -19,10 +19,11 @@ app.get("/", (req, res) => {
 });
 
 const actividadesRoutes = require('./routes/actividadesRoutes');
+const inscripcionesRoutes = require('./routes/inscripcionesRoutes');
 
-//Inicio Endpoint temporal
 
 app.use("/api", actividadesRoutes);
+app.use("/api", inscripcionesRoutes);
 
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => {
@@ -35,10 +36,3 @@ mongoose.connect(process.env.MONGODB_URI)
     .catch((error) => {
         console.log("Error de conexión: ", error)
     });
-
-app.get("/", (req, res) => {
-    res.send("Servidor funcionando");
-});
-
-//En un proyecto nuevo de front-end consuman el endpoint de actividades usando
-//fetch y lo muestren en consola

@@ -1,5 +1,6 @@
-
 "use strict";
+
+const API_URL = "http://localhost:3000/api";
 
 const titulo = document.querySelector('#titulo');
 titulo.textContent = "Nueva Inscripción";
@@ -7,6 +8,9 @@ titulo.textContent = "Nueva Inscripción";
 const formulario = document.querySelector('#form-inscripcion');
 const selectActividad = document.querySelector('#actividad');
 const mensajeFormulario = document.querySelector('#mensaje-formulario');
+const detalleActividad = document.querySelector('#detalle-actividad');
+const botonRegistrar = document.querySelector('#btnRegistrar');
+const listaInscripciones = document.querySelector('#lista-inscripciones');
 
 const inputNombre = document.querySelector('#nombre');
 const inputCorreo = document.querySelector('#correo');
@@ -18,10 +22,10 @@ let actividades = [];
 
 selectActividad.addEventListener('change', () => {
 
-    console.log('La actividad cambió');
+    mostrarDetalle();
 });
 
-formulario.addEventListener('submit', event => {
+formulario.addEventListener('submit', async event => {
 
     event.preventDefault();
 
@@ -39,35 +43,90 @@ formulario.addEventListener('submit', event => {
 
         return;
 
-    } else {
+    }
 
-        let inscripcion = {
-            "nombre": inputNombre.value.trim(),
-            "correo": inputCorreo.value.trim(),
-            "telefono": inputTelefono.value,
-            "idActividad": selectActividad.value,
-            "motivacion": inputMotivacion.value.trim()
-        };
+    let inscripcion = {
+        "nombre": inputNombre.value.trim(),
+        "correo": inputCorreo.value.trim(),
+        "telefono": inputTelefono.value.trim(),
+        "referencia": selectActividad.value,
+        "motivacion": inputMotivacion.value.trim()
+    };
 
-        console.log(inscripcion);
-        console.log(JSON.stringify(inscripcion));
+    // Evita clics duplicados mientras se envía
+    botonRegistrar.disabled = true;
+    botonRegistrar.textContent = "Enviando...";
 
-        Swal.fire({
+    try {
+
+        const respuesta = await fetch(`${API_URL}/inscripciones`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(inscripcion)
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+
+
+        if (!respuesta.ok) {
+
+            Swal.fire({
+                "icon": "error",
+                "title": tituloSegunEstado(respuesta.status),
+                "text": datos.mensaje || "No se pudo registrar la inscripción.",
+                "confirmButtonText": "Aceptar",
+                "confirmButtonColor": '#d33'
+            });
+
+            return;
+        }
+
+        await Swal.fire({
             "icon": "success",
             "title": "Registro Exitoso",
-            "text": "La información de la inscripción fue procesada correctamente.",
+            "text": "Su solicitud fue registrada con estado Pendiente.",
             "confirmButtonText": "Aceptar",
-            "confirmButtonColor": 'rgba(63, 255, 101, 1)'
+            "confirmButtonColor": '#285b45'
         });
+
+        formulario.reset();
+        detalleActividad.innerHTML = "";
+
+        await cargarInscripciones();
+
+    } catch (error) {
+
+        console.log(error);
+
+        Swal.fire({
+            "icon": "error",
+            "title": "Sin conexión con el servidor",
+            "text": "No se pudo conectar con el servidor. Verifique que esté encendido.",
+            "confirmButtonText": "Aceptar",
+            "confirmButtonColor": '#d33'
+        });
+
+    } finally {
+
+        botonRegistrar.disabled = false;
+        botonRegistrar.textContent = "Registrar inscripción";
     }
 });
+
+
+function tituloSegunEstado(estado) {
+
+    if (estado === 400) return "Datos incompletos o inválidos";
+    if (estado === 404) return "Actividad no encontrada";
+    return "Error del servidor";
+}
 
 
 function validar() {
 
     let nombre = inputNombre.value.trim();
     let correo = inputCorreo.value.trim();
-    let telefono = inputTelefono.value;
+    let telefono = inputTelefono.value.trim();
     let motivacion = inputMotivacion.value.trim();
     let idActividad = selectActividad.value;
 
@@ -112,9 +171,9 @@ function validar() {
 
     let actividadValida = actividades.find(actividad => {
 
-        return actividad.id === Number(idActividad) &&
+        return actividad._id === idActividad &&
             actividad.activa === true &&
-            actividad.cuposDisponibles > 0;
+            actividad.cupos > 0;
     });
 
     if (idActividad === "" || !actividadValida) {
@@ -154,12 +213,41 @@ function validar() {
     return "";
 };
 
+// "2026-12-10T00:00:00.000Z" → "10 de diciembre de 2026"
+function formatearFecha(fechaISO) {
+
+    let [anio, mes, dia] = fechaISO.slice(0, 10).split('-').map(Number);
+
+    return new Date(anio, mes - 1, dia).toLocaleDateString('es-CR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
+}
+
+function mostrarDetalle() {
+
+    let actividad = actividades.find(a => a._id === selectActividad.value);
+
+    if (!actividad) {
+
+        detalleActividad.innerHTML = "";
+
+        return;
+    }
+
+    detalleActividad.innerHTML = `
+        <strong>${actividad.nombre}</strong><br>
+        ${actividad.ubicacion} · ${formatearFecha(actividad.fecha)} · ${actividad.cupos} cupos
+    `;
+}
+
 
 async function cargarActividades() {
 
     try {
 
-        const respuesta = await fetch('data/actividades.json');
+        const respuesta = await fetch(`${API_URL}/actividades`);
 
         if (!respuesta.ok) {
 
@@ -170,7 +258,7 @@ async function cargarActividades() {
 
         let actividadesDisponibles = actividades.filter(actividad => {
 
-            return actividad.activa === true && actividad.cuposDisponibles > 0;
+            return actividad.activa === true && actividad.cupos > 0;
         });
 
         selectActividad.innerHTML = `
@@ -182,7 +270,7 @@ async function cargarActividades() {
         actividadesDisponibles.forEach(actividad => {
 
             let opcion = `
-                <option value="${actividad.id}">
+                <option value="${actividad._id}">
                     ${actividad.nombre}
                 </option>
             `;
@@ -198,12 +286,58 @@ async function cargarActividades() {
         Swal.fire({
             "icon": "error",
             "title": "Error al cargar actividades",
-            "text": "No fue posible cargar las actividades disponibles.",
+            "text": "No fue posible cargar las actividades disponibles. Verifique que el servidor esté encendido.",
             "confirmButtonText": "Aceptar",
             "confirmButtonColor": '#d33'
         });
     }
 };
 
+async function cargarInscripciones() {
+
+    try {
+
+        const respuesta = await fetch(`${API_URL}/inscripciones`);
+
+        if (!respuesta.ok) {
+
+            throw new Error('No fue posible cargar las inscripciones');
+        }
+
+        let inscripciones = await respuesta.json();
+
+        if (inscripciones.length === 0) {
+
+            listaInscripciones.innerHTML = `<p class="mensaje-lista">Todavía no hay solicitudes registradas.</p>`;
+
+            return;
+        }
+
+        let elementos = inscripciones.map(inscripcion => {
+
+            let nombreActividad = inscripcion.referencia
+                ? inscripcion.referencia.nombre
+                : "Actividad no disponible";
+
+            return `
+                <li>
+                    <span class="insc-nombre">${inscripcion.nombre}</span>
+                    <span class="insc-actividad">${nombreActividad}</span>
+                    <span class="insc-estado">${inscripcion.estado}</span>
+                </li>
+            `;
+        }).join("");
+
+        listaInscripciones.innerHTML = `<ul class="lista-inscripciones">${elementos}</ul>`;
+
+    } catch (error) {
+
+        console.log(error);
+
+        listaInscripciones.innerHTML = `<p class="mensaje-lista">No se pudo cargar el listado de solicitudes. Verifique que el servidor esté encendido.</p>`;
+    }
+};
+
 
 cargarActividades();
+cargarInscripciones();

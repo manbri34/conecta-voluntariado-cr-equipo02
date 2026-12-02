@@ -1,10 +1,11 @@
-const RUTA_ACTIVIDADES = 'data/actividades.json';
+const API_URL = "http://localhost:3000/api";
+
 const CANTIDAD_DESTACADAS = 3;
 
 async function obtenerActividades() {
-    const respuesta = await fetch(RUTA_ACTIVIDADES);
+    const respuesta = await fetch(`${API_URL}/actividades`);
     if (!respuesta.ok) {
-        throw new Error(`No se pudo cargar ${RUTA_ACTIVIDADES} (estado ${respuesta.status})`);
+        throw new Error(`No se pudo cargar las actividades (estado ${respuesta.status})`);
     }
     return respuesta.json();
 }
@@ -16,8 +17,9 @@ const elGridDestacadas = document.getElementById('grid-destacadas');
 // ═══ 3. FUNCIONES DE CÁLCULO ═══
 
 // "2026-11-24" → Date en hora local (evita el desfase de zona horaria)
+// La API devuelve "2026-11-24T00:00:00.000Z", por eso se toman solo los primeros 10 caracteres
 function convertirFechaLocal(fechaISO) {
-    const [anio, mes, dia] = fechaISO.split('-').map(Number);
+    const [anio, mes, dia] = fechaISO.slice(0, 10).split('-').map(Number);
     return new Date(anio, mes - 1, dia);
 }
 
@@ -28,24 +30,15 @@ function obtenerHoy() {
     return hoy;
 }
 
-// Activas, con cupos y con fecha de hoy en adelante
 function filtrarDisponibles(actividades, hoy) {
     return actividades.filter(actividad =>
         actividad.activa &&
-        actividad.cuposDisponibles > 0 &&
+        actividad.cupos > 0 &&
+        actividad.fecha &&
         convertirFechaLocal(actividad.fecha) >= hoy
     );
 }
 
-// Mezcla una copia con Fisher–Yates y toma las primeras
-function elegirAleatorias(lista, cantidad) {
-    const copia = [...lista];
-    for (let i = copia.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copia[i], copia[j]] = [copia[j], copia[i]];
-    }
-    return copia.slice(0, cantidad);
-}
 
 // "2026-12-10" → "10 dic"
 function formatearFecha(fechaISO) {
@@ -63,7 +56,7 @@ function textoCupos(cantidad) {
 
 // Devuelve el HTML de una tarjeta como texto (template literal)
 function crearTarjetaActividad(actividad) {
-    const claseLlena = actividad.cuposDisponibles === 0 ? 'tarjeta-actividad--llena' : '';
+    const claseLlena = actividad.cupos === 0 ? 'tarjeta-actividad--llena' : '';
 
     const imagen = actividad.imagen
         ? `<img src="${actividad.imagen}" alt="" loading="lazy">`
@@ -74,7 +67,7 @@ function crearTarjetaActividad(actividad) {
         : '';
 
     return `
-        <article class="tarjeta-actividad ${claseLlena}" data-id="${actividad.id}">
+        <article class="tarjeta-actividad ${claseLlena}" data-id="${actividad._id}">
             <div class="tarjeta-imagen-wrapper">
                 ${imagen}
                 <span class="categoria-badge">${actividad.categoria}</span>
@@ -88,8 +81,8 @@ function crearTarjetaActividad(actividad) {
                 </div>
                 <hr class="linea-divisoria">
                 <div class="tarjeta-footer-fila">
-                    <span class="cupos-info">${textoCupos(actividad.cuposDisponibles)}</span>
-                    <a href="actividades.html?id=${actividad.id}" class="link-ver-actividad"
+                    <span class="cupos-info">${textoCupos(actividad.cupos)}</span>
+                    <a href="actividades.html?id=${actividad._id}" class="link-ver-actividad"
                        aria-label="Ver actividad: ${actividad.nombre}">Ver actividad</a>
                 </div>
             </div>
@@ -121,10 +114,11 @@ async function iniciar() {
             return;
         }
 
-        renderDestacadas(elegirAleatorias(disponibles, CANTIDAD_DESTACADAS));
+        // La API ya las devuelve ordenadas por fecha: se toman las primeras
+        renderDestacadas(disponibles.slice(0, CANTIDAD_DESTACADAS));
     } catch (error) {
         console.error(error);
-        renderMensajeDestacadas('No pudimos cargar las actividades. Intenta recargar la página.');
+        renderMensajeDestacadas('No pudimos cargar las actividades. Verifica que el servidor esté encendido e intenta de nuevo.');
     }
 }
 

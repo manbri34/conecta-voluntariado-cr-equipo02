@@ -1,21 +1,48 @@
 // actividades.js
 
-// ═══ 1. TEMPORAL (se mueve a main.js cuando exista) ═══
+// Dirección del servidor (backend Express)
+const API_URL = "http://localhost:3000/api";
 
-const RUTA_ACTIVIDADES = 'data/actividades.json';
+// ═══ 1. COMUNICACIÓN CON LA API ═══
 
-async function cargarJSON(ruta) {
-    const respuesta = await fetch(ruta);
+async function cargarActividades() {
+    const respuesta = await fetch(`${API_URL}/actividades`);
     if (!respuesta.ok) {
-        throw new Error(`No se pudo cargar ${ruta} (estado ${respuesta.status})`);
+        throw new Error(`No se pudo cargar las actividades (estado ${respuesta.status})`);
     }
     return respuesta.json();
+}
+
+// POST: solo termina bien si el servidor confirma que guardó (respuesta.ok)
+async function enviarActividad(actividad) {
+    const respuesta = await fetch(`${API_URL}/actividades`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(actividad)
+    });
+
+    const datos = await respuesta.json().catch(() => ({}));
+
+    if (!respuesta.ok) {
+        const error = new Error(datos.mensaje || 'No se pudo registrar la actividad');
+        error.estado = respuesta.status;
+        throw error;
+    }
+    return datos;
 }
 
 // ═══ 2. REFERENCIAS AL DOM ═══
 
 const elBarraFiltros = document.getElementById('barra-filtros');
 const elGridActividades = document.getElementById('grid-actividades');
+
+const formulario = document.getElementById('form-actividad');
+const inputNombre = document.getElementById('nombre');
+const inputCategoria = document.getElementById('categoria');
+const inputUbicacion = document.getElementById('ubicacion');
+const inputFecha = document.getElementById('fecha');
+const inputCupos = document.getElementById('cupos');
+const botonRegistrar = document.getElementById('btnRegistrar');
 
 // ═══ 3. ESTADO DE LA PÁGINA ═══
 
@@ -25,8 +52,9 @@ let actividadesVigentes = [];
 // ═══ 4. FUNCIONES DE CÁLCULO ═══
 
 // "2026-11-24" → Date en hora local (evita el desfase de zona horaria)
+// La API devuelve "2026-11-24T00:00:00.000Z", por eso se toman solo los primeros 10 caracteres
 function convertirFechaLocal(fechaISO) {
-    const [anio, mes, dia] = fechaISO.split('-').map(Number);
+    const [anio, mes, dia] = fechaISO.slice(0, 10).split('-').map(Number);
     return new Date(anio, mes - 1, dia);
 }
 
@@ -37,10 +65,19 @@ function obtenerHoy() {
     return hoy;
 }
 
+// Hoy como "AAAA-MM-DD" (para el atributo min del campo fecha)
+function obtenerHoyISO() {
+    const hoy = obtenerHoy();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
 // Activas y con fecha de hoy en adelante (las llenas SÍ se incluyen)
 function filtrarVigentes(actividades, hoy) {
     return actividades.filter(actividad =>
         actividad.activa &&
+        actividad.fecha &&
         convertirFechaLocal(actividad.fecha) >= hoy
     );
 }
@@ -76,10 +113,49 @@ function textoCupos(cantidad) {
     return cantidad === 1 ? '1 cupo' : `${cantidad} cupos`;
 }
 
-// actividades.html?id=3 → 3   |   sin id → null
+// actividades.html?id=abc123 → "abc123"   |   sin id → null
 function leerIdDeURL() {
     const id = new URLSearchParams(window.location.search).get('id');
-    return id ? Number(id) : null;
+    return id ? id : null;
+}
+
+// Valida el formulario. Devuelve el texto del error, o "" si todo está bien
+function validarActividad(datos) {
+    if (datos.nombre === '') {
+        inputNombre.classList.add('error');
+        return 'El nombre es obligatorio.';
+    }
+    inputNombre.classList.remove('error');
+
+    if (datos.categoria === '') {
+        inputCategoria.classList.add('error');
+        return 'La categoría es obligatoria.';
+    }
+    inputCategoria.classList.remove('error');
+
+    if (datos.ubicacion === '') {
+        inputUbicacion.classList.add('error');
+        return 'La ubicación es obligatoria.';
+    }
+    inputUbicacion.classList.remove('error');
+
+    if (datos.fecha === '' || isNaN(convertirFechaLocal(datos.fecha))) {
+        inputFecha.classList.add('error');
+        return 'Seleccione una fecha válida.';
+    }
+    if (convertirFechaLocal(datos.fecha) < obtenerHoy()) {
+        inputFecha.classList.add('error');
+        return 'La fecha no puede ser anterior a hoy.';
+    }
+    inputFecha.classList.remove('error');
+
+    if (!Number.isInteger(datos.cupos) || datos.cupos <= 0) {
+        inputCupos.classList.add('error');
+        return 'Los cupos deben ser un número entero mayor que cero.';
+    }
+    inputCupos.classList.remove('error');
+
+    return '';
 }
 
 // ═══ 5. FUNCIONES DE RENDER ═══
@@ -92,10 +168,9 @@ function crearElemento(etiqueta, clase, texto) {
     return elemento;
 }
 
-// TEMPORAL: es la misma tarjeta de indexconecta.js. Puede ir a main.js para no duplicarla
 // Devuelve el HTML de una tarjeta como texto (template literal)
 function crearTarjetaActividad(actividad) {
-    const claseLlena = actividad.cuposDisponibles === 0 ? 'tarjeta-actividad--llena' : '';
+    const claseLlena = actividad.cupos === 0 ? 'tarjeta-actividad--llena' : '';
 
     const imagen = actividad.imagen
         ? `<img src="${actividad.imagen}" alt="" loading="lazy">`
@@ -106,7 +181,7 @@ function crearTarjetaActividad(actividad) {
         : '';
 
     return `
-        <article class="tarjeta-actividad ${claseLlena}" data-id="${actividad.id}">
+        <article class="tarjeta-actividad ${claseLlena}" data-id="${actividad._id}">
             <div class="tarjeta-imagen-wrapper">
                 ${imagen}
                 <span class="categoria-badge">${actividad.categoria}</span>
@@ -120,8 +195,8 @@ function crearTarjetaActividad(actividad) {
                 </div>
                 <hr class="linea-divisoria">
                 <div class="tarjeta-footer-fila">
-                    <span class="cupos-info">${textoCupos(actividad.cuposDisponibles)}</span>
-                    <a href="actividades.html?id=${actividad.id}" class="link-ver-actividad"
+                    <span class="cupos-info">${textoCupos(actividad.cupos)}</span>
+                    <a href="actividades.html?id=${actividad._id}" class="link-ver-actividad"
                        aria-label="Ver actividad: ${actividad.nombre}">Ver actividad</a>
                 </div>
             </div>
@@ -175,7 +250,7 @@ function renderMensaje(texto) {
 
 // Llega desde inicio con ?id= → scroll a la tarjeta y resaltarla
 function resaltarActividad(id) {
-    const tarjeta = elGridActividades.querySelector(`[data-id="${id}"]`);
+    const tarjeta = elGridActividades.querySelector(`[data-id="${CSS.escape(id)}"]`);
     if (!tarjeta) return;
 
     tarjeta.classList.add('tarjeta-actividad--resaltada');
@@ -196,11 +271,81 @@ function manejarClickFiltro(evento) {
     renderActividades(filtrarPorCategoria(actividadesVigentes, categoria));
 }
 
+function tituloSegunEstado(estado) {
+    if (estado === 400) return 'Datos incompletos o inválidos';
+    if (estado === 404) return 'No encontrado';
+    return 'Error del servidor';
+}
+
+async function manejarEnvio(evento) {
+    evento.preventDefault();
+
+    const datos = {
+        nombre: inputNombre.value.trim(),
+        categoria: inputCategoria.value.trim(),
+        ubicacion: inputUbicacion.value.trim(),
+        fecha: inputFecha.value,
+        cupos: Number(inputCupos.value)
+    };
+
+    const error = validarActividad(datos);
+
+    if (error !== '') {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error en el registro',
+            text: error,
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#d33'
+        });
+        return;
+    }
+
+    // Evita clics duplicados mientras se envía
+    botonRegistrar.disabled = true;
+    botonRegistrar.textContent = 'Guardando...';
+
+    try {
+        await enviarActividad(datos);
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Actividad registrada',
+            text: 'La actividad se guardó correctamente.',
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#285b45'
+        });
+
+        formulario.reset();
+        await mostrarActividades();
+
+    } catch (error) {
+        console.error(error);
+
+        // Sin error.estado significa que nunca llegó respuesta del servidor
+        const sinConexion = error.estado === undefined;
+
+        Swal.fire({
+            icon: 'error',
+            title: sinConexion ? 'Sin conexión con el servidor' : tituloSegunEstado(error.estado),
+            text: sinConexion
+                ? 'No se pudo conectar con el servidor. Verifique que esté encendido.'
+                : error.message,
+            confirmButtonText: 'Aceptar',
+            confirmButtonColor: '#d33'
+        });
+
+    } finally {
+        botonRegistrar.disabled = false;
+        botonRegistrar.textContent = 'Registrar actividad';
+    }
+}
+
 // ═══ 7. INICIO ═══
 
-async function iniciar() {
+async function mostrarActividades() {
     try {
-        const actividades = await cargarJSON(RUTA_ACTIVIDADES);
+        const actividades = await cargarActividades();
         actividadesVigentes = ordenarPorFecha(filtrarVigentes(actividades, obtenerHoy()));
 
         if (actividadesVigentes.length === 0) {
@@ -209,9 +354,9 @@ async function iniciar() {
             return;
         }
 
+        elBarraFiltros.hidden = false;
         renderFiltros(obtenerCategorias(actividadesVigentes));
         renderActividades(actividadesVigentes);
-        elBarraFiltros.addEventListener('click', manejarClickFiltro);
 
         const idSolicitado = leerIdDeURL();
         if (idSolicitado !== null) {
@@ -220,8 +365,12 @@ async function iniciar() {
     } catch (error) {
         console.error(error);
         elBarraFiltros.hidden = true;
-        renderMensaje('No pudimos cargar las actividades. Intenta recargar la página.');
+        renderMensaje('No pudimos cargar las actividades. Verifica que el servidor esté encendido e intenta de nuevo.');
     }
 }
 
-iniciar();
+inputFecha.min = obtenerHoyISO();
+elBarraFiltros.addEventListener('click', manejarClickFiltro);
+formulario.addEventListener('submit', manejarEnvio);
+
+mostrarActividades();
