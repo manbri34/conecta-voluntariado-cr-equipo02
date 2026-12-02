@@ -5,6 +5,30 @@ const mongoose = require("mongoose");
 const actividadSchema = new mongoose.Schema({
     nombre: {
         type: String,
+        required: true,
+        trim: true
+    },
+    categoria: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    fecha: {
+        type: Date,
+        required: true
+    },
+    categoria: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    categoria: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    fecha: {
+        type: Date,
         required: true
     },
     categoria: {
@@ -13,14 +37,28 @@ const actividadSchema = new mongoose.Schema({
     },
     ubicacion: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     fecha: {
         type: Date,
         required: true
     },
-    cupos: {
+    cuposDisponibles: {
         type: Number,
+        required: true,
+        min: 0
+    },
+    activa: {
+        type: Boolean,
+        default: true
+    },
+    organizacion: {
+        type: String,
+        trim: true
+    },
+    imagen: {
+        type: String
         required: true,
         min: 1
     },
