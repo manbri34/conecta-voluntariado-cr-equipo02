@@ -13,28 +13,6 @@ const actividadSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
-    fecha: {
-        type: Date,
-        required: true
-    },
-    categoria: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    categoria: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    fecha: {
-        type: Date,
-        required: true
-    },
-    categoria: {
-        type: String,
-        required: true
-    },
     ubicacion: {
         type: String,
         required: true,
@@ -44,7 +22,7 @@ const actividadSchema = new mongoose.Schema({
         type: Date,
         required: true
     },
-    cuposDisponibles: {
+    cupos: {
         type: Number,
         required: true,
         min: 0
@@ -56,19 +34,6 @@ const actividadSchema = new mongoose.Schema({
     organizacion: {
         type: String,
         trim: true
-    },
-    imagen: {
-        type: String
-        required: true,
-        min: 1
-    },
-    activa: {
-        type: Boolean,
-        default: true
-    },
-    organizacion: {
-        type: String,
-        default: ""
     },
     imagen: {
         type: String,

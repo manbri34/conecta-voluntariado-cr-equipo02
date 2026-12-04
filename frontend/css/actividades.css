@@ -212,3 +212,69 @@
         width: 100%;
     }
 }
+
+/* Formulario de registro de actividades */
+.seccion-registro {
+    background-color: #ffffff;
+    border: 1px solid #e8eee9;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 35px;
+}
+
+.seccion-registro h2 {
+    color: #285b45;
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+.campos-registro {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+}
+
+.seccion-registro .campo-formulario {
+    display: flex;
+    flex-direction: column;
+}
+
+.seccion-registro label {
+    color: #354b3e;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.seccion-registro input,
+.seccion-registro select {
+    padding: 12px 14px;
+    border: 1px solid #dce5dd;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.seccion-registro .error {
+    border-color: #c0392b;
+}
+
+.seccion-registro .formulario-acciones {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+#btnRegistrar {
+    background-color: #285b45;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 14px 25px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#btnRegistrar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

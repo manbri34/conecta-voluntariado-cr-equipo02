@@ -21,7 +21,7 @@
             <ul>
                 <li><a href="indexconecta.html">Inicio</a></li>
                 <li><a href="actividades.html" class="active" aria-current="page">Actividades</a></li>
-                <li><a href="inscripcion.html"> Inscripción</a></li>
+                <li><a href="inscripcion.html">Inscripción</a></li>
             </ul>
         </nav>
 
@@ -56,15 +56,16 @@
                         <input type="text" id="nombre" name="nombre" autocomplete="off">
                     </div>
 
+                    <!-- Actualizado a un select para no permitir la inclusion de categorias al azar -->
                     <div class="campo-formulario">
                         <label for="categoria">Categoría</label>
-                        <input type="text" id="categoria" name="categoria" list="lista-categorias" autocomplete="off">
-                        <datalist id="lista-categorias">
-                            <option value="Educación">
-                            <option value="Ambiente">
-                            <option value="Animal">
-                            <option value="Apoyo comunitario">
-                        </datalist>
+                        <select id="categoria" name="categoria">
+                            <option value="">Selecciona una categoría</option>
+                            <option value="Ambiente">Ambiente</option>
+                            <option value="Animal">Animal</option>
+                            <option value="Apoyo comunitario">Apoyo comunitario</option>
+                            <option value="Educación">Educación</option>
+                        </select>
                     </div>
 
                     <div class="campo-formulario">
